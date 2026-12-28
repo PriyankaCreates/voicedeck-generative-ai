@@ -6,11 +6,14 @@ The project is intentionally small: React + TypeScript + Vite in the browser, Fa
 
 ## Quick start
 
-Requirements: Node.js 20+, Python 3.11+, and a browser with `MediaRecorder`/microphone support.
+Requirements: **Node.js 22.22 or newer** (Node 24.15+ also works), Python 3.11+, and a browser with `MediaRecorder`/microphone support.
+
+> Node 20 and older Node 22 releases do not work: Vite 8, Vitest 5 and jsdom 30 need a newer Node, and `npm run dev`, `npm run build` or `npm test` stop with errors such as `does not provide an export named 'styleText'`. Check with `node --version`; the repository's `.nvmrc` pins Node 22 for `nvm use` / `fnm use`. Install dependencies with `npm ci` so you get the exact tested versions from `package-lock.json`.
 
 ```powershell
 # From the repository root
-npm install
+node --version   # must be v22.22+ (or v24.15+)
+npm ci
 python -m venv .venv
 .\.venv\Scripts\python -m pip install -r backend\requirements.txt
 Copy-Item .env.example .env
@@ -117,15 +120,14 @@ cd backend
 ..\.venv\Scripts\python -m pytest -q
 ```
 
-Verified on September 18, 2026:
+Re-verified on December 28, 2026 (Node 22.24, Python 3.13):
 
 - Production TypeScript/Vite build: passed.
-- Frontend tests: 16 passed, including recorder capture/upload, all six routes, malformed responses, API failure, reset, microphone errors, and audio cancellation/recovery.
-- Backend tests: 16 passed, including transcription authentication/validation, all six required questions, and invalid output validation.
-- Browser flow: every required question reached the live FastAPI backend and visibly selected its expected slide.
-- Microphone capture: the live in-app browser granted access, entered recording, produced a non-empty audio blob, received the expected server 503 because no `OPENAI_API_KEY` is configured, loaded local Whisper, transcribed the captured ambient audio, submitted the transcript, and rendered the answer. The provider path is contract-tested with a mocked transcription response.
-- Interruption: a live transformer response was interrupted, the interrupted state was shown, a new inference question navigated to slide 4, and the new response entered speaking normally. A unit-level browser API test additionally verifies that `speechSynthesis.cancel()` is called and that a second utterance plays.
-- Console check: no errors or warnings after the tested flow.
+- Frontend tests: 31 passed (recorder capture/upload, all six routes, malformed responses, API failure, reset, microphone errors, audio cancellation/recovery).
+- Backend tests: 37 passed (transcription authentication/validation, all six required questions, invalid output validation).
+- Deployed demo: a typed question on the Render site moved to the expected slide and returned an answer.
+
+Earlier manual checks (September 18, 2026): every required question reached the live FastAPI backend and selected its expected slide; microphone capture fell back to local Whisper when no `OPENAI_API_KEY` was set; interrupting a spoken answer stopped speech and a new question navigated correctly; no console errors or warnings.
 
 ## Requirement checklist
 
@@ -138,7 +140,7 @@ Verified on September 18, 2026:
 | Interrupt speech | `speechSynthesis.cancel`, HTTP abort, sequence guard, interrupted marker, fresh listening. | Cancellation path verified in browser |
 | Frontend/backend | React/Vite and FastAPI both start and communicate through the dev proxy. | Fully verified |
 | Errors | Permission, support, empty audio, recognition, HTTP, validation, and provider fallbacks. | Automated validation/API failures verified |
-| Tested | Build + 9 automated tests + interactive browser pass. | See details above |
+| Tested | Build + 68 automated tests (31 frontend, 37 backend) + interactive browser pass. | See details above |
 | README/env | Setup, architecture, variables, testing, limitations, and technical notes included. | Complete |
 | UI polished | Responsive editorial deck, keyboard controls, semantic labels, reduced-motion support. | Desktop browser inspected; mobile encoded/tested structurally |
 | No unnecessary features | No database, auth, WebSocket, analytics, or voice server. | Complete |
@@ -152,6 +154,8 @@ Verified on September 18, 2026:
 - Speech synthesis voices differ by OS and browser.
 - LLM-backed behavior requires a valid provider key and was not exercised without one; provider failure falls back without crashing.
 - Conversation context is browser-session state and is intentionally not persisted.
+- The hosted demo runs on Render's free plan, which sleeps when idle; the first visit after a quiet period can take up to a minute to load.
+- On the hosted demo no `OPENAI_API_KEY` is set, so answers come from deterministic demo mode and voice questions use the in-browser Whisper model, which downloads on first use.
 
 ## Skills demonstrated
 
